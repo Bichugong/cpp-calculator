@@ -3,6 +3,8 @@
 
 namespace {
 
+constexpr int kDisplayPrecision = 15;
+
 QString NormalizeNumber(QString text) {
     const bool negative = text.startsWith('-');
     if (negative) {
@@ -61,12 +63,16 @@ MainWindow::MainWindow(QWidget* parent)
         }
     });
     connect(ui_->btn_sign, &QPushButton::clicked, this, [this] {
+        if (input_number_.isEmpty()) {
+            return;
+        }
         SetText(input_number_.startsWith('-') ? input_number_.mid(1) : "-" + input_number_);
     });
     connect(ui_->btn_backspace, &QPushButton::clicked, this, [this] {
         if (!input_number_.isEmpty()) {
             input_number_.chop(1);
-            SetText(input_number_);
+            const QString text = NormalizeNumber(input_number_);
+            SetText(text == "-0" ? QStringLiteral("0") : text);
         }
     });
 
@@ -104,7 +110,7 @@ MainWindow::MainWindow(QWidget* parent)
     connect(ui_->btn_read_memory, &QPushButton::clicked, this, [this] {
         if (has_memory_) {
             active_number_ = memory_number_;
-            ui_->l_result->setText(QString::number(active_number_));
+            ui_->l_result->setText(QString::number(active_number_, 'g', kDisplayPrecision));
             input_number_.clear();
         }
     });
@@ -115,6 +121,9 @@ MainWindow::MainWindow(QWidget* parent)
 MainWindow::~MainWindow() = default;
 
 void MainWindow::SetText(const QString& text) {
+    if (current_operation_ == Operation::NO_OPERATION) {
+        ui_->l_formula->clear();
+    }
     input_number_ = NormalizeNumber(text);
     active_number_ = input_number_.toDouble();
     ui_->l_result->setText(input_number_);
@@ -129,7 +138,7 @@ void MainWindow::SetOperation(Operation op) {
         calculator_.Set(active_number_);
     }
     current_operation_ = op;
-    ui_->l_formula->setText(QStringLiteral("%1 %2").arg(calculator_.GetNumber()).arg(OpToString(op)));
+    ui_->l_formula->setText(QStringLiteral("%1 %2").arg(calculator_.GetNumber(), 0, 'g', kDisplayPrecision).arg(OpToString(op)));
     input_number_.clear();
 }
 
@@ -138,9 +147,9 @@ void MainWindow::Calculate() {
         return;
     }
     ui_->l_formula->setText(QStringLiteral("%1 %2 %3 =")
-                                .arg(calculator_.GetNumber())
+                                .arg(calculator_.GetNumber(), 0, 'g', kDisplayPrecision)
                                 .arg(OpToString(current_operation_))
-                                .arg(active_number_));
+                                .arg(active_number_, 0, 'g', kDisplayPrecision));
     switch (current_operation_) {
         case Operation::ADDITION:
             calculator_.Add(active_number_);
@@ -161,7 +170,7 @@ void MainWindow::Calculate() {
             break;
     }
     active_number_ = calculator_.GetNumber();
-    ui_->l_result->setText(QString::number(active_number_));
+    ui_->l_result->setText(QString::number(active_number_, 'g', kDisplayPrecision));
     input_number_.clear();
     current_operation_ = Operation::NO_OPERATION;
 }
