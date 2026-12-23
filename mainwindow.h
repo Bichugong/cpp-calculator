@@ -1,23 +1,15 @@
 #pragma once
 
-#include <QMainWindow>
-#include <QString>
-#include <memory>
+#include "enums.h"
 
-#include "calculator.h"
+#include <QMainWindow>
+#include <functional>
+#include <optional>
+#include <string>
 
 namespace Ui {
 class MainWindow;
 }
-
-enum class Operation {
-    NO_OPERATION,
-    ADDITION,
-    SUBTRACTION,
-    MULTIPLICATION,
-    DIVISION,
-    POWER
-};
 
 class MainWindow : public QMainWindow {
     Q_OBJECT
@@ -26,17 +18,22 @@ public:
     explicit MainWindow(QWidget* parent = nullptr);
     ~MainWindow() override;
 
-private:
-    void SetText(const QString& text);
-    void AddText(const QString& suffix);
-    void SetOperation(Operation op);
-    void Calculate();
+    void SetInputText(const std::string& text);
+    void SetErrorText(const std::string& text);
+    void SetFormulaText(const std::string& text);
+    void SetMemText(const std::string& text);
+    void SetExtraKey(const std::optional<std::string>& key);
 
-    std::unique_ptr<Ui::MainWindow> ui_;
-    Calculator calculator_{};
-    QString input_number_{};
-    double active_number_{};
-    Operation current_operation_{Operation::NO_OPERATION};
-    double memory_number_{};
-    bool has_memory_{};
+    void SetDigitKeyCallback(std::function<void(int)> cb);
+    void SetProcessOperationKeyCallback(std::function<void(Operation)> cb);
+    void SetProcessControlKeyCallback(std::function<void(ControlKey)> cb);
+    void SetControllerCallback(std::function<void(ControllerType)> cb);
+
+private:
+    Ui::MainWindow* ui_;
+    std::function<void(int)> digit_callback_{};
+    std::function<void(Operation)> operation_callback_{};
+    std::function<void(ControlKey)> control_callback_{};
+    std::function<void(ControllerType)> controller_callback_{};
 };
+
